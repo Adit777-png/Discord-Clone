@@ -1,0 +1,72 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(uuid())
+  username  String   @unique
+  email     String   @unique
+  password  String
+  imageUrl  String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  servers   Server[]  @relation("UserServers")
+  ownedServers Server[] @relation("OwnedServers")
+  channels  Channel[] @relation("UserChannels")
+  messages  Message[]
+}
+
+model Server {
+  id        String   @id @default(uuid())
+  name      String
+  imageUrl  String?
+  ownerId   String
+  owner     User     @relation("OwnedServers", fields: [ownerId], references: [id])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  members   User[]   @relation("UserServers")
+  channels  Channel[]
+}
+
+model Channel {
+  id        String   @id @default(uuid())
+  name      String
+  type      ChannelType @default(TEXT)
+  serverId  String?
+  server    Server?  @relation(fields: [serverId], references: [id], onDelete: Cascade)
+  
+  // For Direct Messages
+  isDirectMessage Boolean @default(false)
+  members   User[]   @relation("UserChannels")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  messages  Message[]
+}
+
+enum ChannelType {
+  TEXT
+  AUDIO
+  VIDEO
+}
+
+model Message {
+  id        String   @id @default(uuid())
+  content   String
+  fileUrl   String?
+  resourceType String?
+  channelId String
+  channel   Channel  @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  senderId  String
+  sender    User     @relation(fields: [senderId], references: [id])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
